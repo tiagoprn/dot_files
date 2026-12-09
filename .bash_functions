@@ -251,3 +251,29 @@ function tmux_set_window_name() {  # fix . in window names in recent tmux versio
       "#{?pane_in_mode,[tmux],#{pane_current_command}}"
   fi
 }
+
+function load_secrets() {  # decrypt the API keys once per login session, not once per shell
+    # The first shell (or tmux pane) decrypts them into a 0600 file on tmpfs, which is
+    # RAM only and gone at logout; every later shell just reads that file. flock
+    # serializes the burst, so 32 panes starting at once still decrypt only once.
+    # Force a reload with: rm "$XDG_RUNTIME_DIR/bash-secrets.env"
+    local d="${XDG_RUNTIME_DIR:-/tmp}" f="${XDG_RUNTIME_DIR:-/tmp}/bash-secrets.env" a b c
+    if [ ! -r "$f" ]; then
+        (
+            flock 9
+            if [ ! -r "$f" ]; then
+                a=$(pass api-keys/openrouter) &&
+                    b=$(pass api-keys/opencode_google_auth_prngolti) &&
+                    c=$(pass rclone/config) || exit 1
+                (umask 077; printf 'export OPENROUTER_API_KEY=%q\nexport OPENCODE_API_KEY=%q\nexport RCLONE_CONFIG_PASS=%q\n' "$a" "$b" "$c" > "$f.tmp") &&
+                    mv "$f.tmp" "$f"
+            fi
+        ) 9>"$d/bash-secrets.lock"
+    fi
+    if [ -r "$f" ]; then
+        . "$f"
+        echo "API keys loaded from $f"
+    else
+        echo "API keys NOT loaded (pass failed or was cancelled)" >&2
+    fi
+}
