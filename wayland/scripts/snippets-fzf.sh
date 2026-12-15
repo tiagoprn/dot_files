@@ -3,7 +3,7 @@ set -euo pipefail
 
 SNIPS=/storage/src/dot_files/text_snippets
 
-FILE=$(fd -t f -a . "$SNIPS" | tv --preview-size 65 --preview-command 'bat -n --color=always {}')
+FILE=$(fd -t f -a . "$SNIPS" | tv --exact --preview-size 65 --preview-command 'bat -n --color=always {}')
 status=$?
 
 if [ $status -ne 0 ] || [ -z "${FILE:-}" ]; then
