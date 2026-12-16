@@ -45,7 +45,7 @@ jump <n>|last   switch the client to the session on line n, or the last line
 pin             append the current session if it is not already there
 edit            seed from live sessions when empty, then open the list in nvim
 list            print the list with key, session name and a (gone) marker
-bar             print the status bar row (--width, --current, --accent, --highlight)
+bar             print the status bar row (--width, --accent)
 path            print the pins file path, creating nothing
 setup           create the pins file and seed it from live sessions
 ```
@@ -65,8 +65,7 @@ twelve root bindings for the function keys, plus `prefix e` to edit and
 ### Status bar row
 
 `.tmux.conf` sets the status block to two rows at the bottom and gives
-`status-format[1]` to `bar`, passing the client width, the current session,
-and the accent and highlight styles:
+`status-format[1]` to `bar`, passing the client width and the accent style:
 
 ```
 TMUX-HARPOON PINS (Ctrl+Fn): [1]CONSTRUCTS [2]TNG-BRIDGE [3]QNTUUM ... [12]MINDSHARDS
@@ -75,7 +74,7 @@ TMUX-HARPOON PINS (Ctrl+Fn): [1]CONSTRUCTS [2]TNG-BRIDGE [3]QNTUUM ... [12]MINDS
 The whole row uses the reversed inactive-window colors from
 `HARPOON_PINS_WINDOW_BG` and `HARPOON_PINS_WINDOW_FG` (`#dddddd` background,
 `#000000` text). The prefix and slot numbers use the active window accent
-colour, and the current session is highlighted. It shows at
+colour. It shows at
 most 12 entries: slots 1 to 11, then the last entry as `[12]` for
 `Ctrl+F12`. When the row is too narrow, the middle collapses to `...` and the
 last entry stays visible. An empty or missing pins file prints the setup

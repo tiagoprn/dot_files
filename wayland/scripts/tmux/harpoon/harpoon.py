@@ -90,16 +90,13 @@ def bar_entries(pins: list[str]) -> list[tuple[int, str]]:
 def bar_line(
     pins: list[str],
     width: int | None = None,
-    current: str | None = None,
-    highlight: str | None = None,
     accent: str | None = None,
 ) -> str:
     """One status line row for the pins list.
 
     Shows up to 12 entries: the first 11, then the last as slot 12. When the
     line exceeds width, leading entries stay and the rest collapses to '...'
-    plus the last entry. The current session can be wrapped in a tmux style;
-    the prefix and slot numbers can share a second style.
+    plus the last entry. The prefix and slot numbers can share a tmux style.
     """
     if not pins:
         return EMPTY_MESSAGE
@@ -127,8 +124,6 @@ def bar_line(
 
     def paint(entry: tuple[int, str, str]) -> str:
         slot, name, text = entry
-        if highlight and current and name == current:
-            return styled(highlight, text)
         if accent:
             number = f"[{slot}]"
             return styled(accent, number) + name
@@ -360,8 +355,6 @@ def cmd_bar(args: argparse.Namespace) -> int:
     line = bar_line(
         pins,
         width=args.width,
-        current=args.current,
-        highlight=args.highlight,
         accent=args.accent,
     )
     print(line)
@@ -404,8 +397,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     bar = subcommands.add_parser("bar", help="print the status bar row")
     bar.add_argument("--width", type=int, help="maximum line width in columns")
-    bar.add_argument("--current", help="session name to highlight")
-    bar.add_argument("--highlight", help="tmux style for the current session")
     bar.add_argument("--accent", help="tmux style for the prefix and slot numbers")
     bar.set_defaults(func=cmd_bar)
 
