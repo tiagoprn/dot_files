@@ -46,7 +46,7 @@ HEADER = """\
 # blank lines and lines starting with # are ignored.
 """
 
-BAR_PREFIX = "tmux-harpoon pins (Ctrl+F): "
+BAR_PREFIX = "TMUX-HARPOON PINS (Ctrl+Fn): "
 EMPTY_MESSAGE = (
     "No tmux-harpoon session pins configured, create "
     "'$HOME/.local/state/tmux-harpoon/pins.txt' with one session name "
@@ -92,12 +92,14 @@ def bar_line(
     width: int | None = None,
     current: str | None = None,
     highlight: str | None = None,
+    accent: str | None = None,
 ) -> str:
     """One status line row for the pins list.
 
     Shows up to 12 entries: the first 11, then the last as slot 12. When the
     line exceeds width, leading entries stay and the rest collapses to '...'
-    plus the last entry. The current session can be wrapped in a tmux style.
+    plus the last entry. The current session can be wrapped in a tmux style;
+    the prefix and slot numbers can share a second style.
     """
     if not pins:
         return EMPTY_MESSAGE
@@ -120,16 +122,23 @@ def bar_line(
             shown = [*head, last]
             elided = True
 
+    def styled(style: str, text: str) -> str:
+        return f"#[push-default]{style}{text}#[default]#[pop-default]"
+
     def paint(entry: tuple[int, str, str]) -> str:
-        _, name, text = entry
+        slot, name, text = entry
         if highlight and current and name == current:
-            return f"#[push-default]{highlight}{text}#[default]#[pop-default]"
+            return styled(highlight, text)
+        if accent:
+            number = f"[{slot}]"
+            return styled(accent, number) + name
         return text
 
+    prefix = styled(accent, BAR_PREFIX) if accent else BAR_PREFIX
     if not elided:
-        return BAR_PREFIX + " ".join(paint(entry) for entry in entries)
+        return prefix + " ".join(paint(entry) for entry in entries)
     pieces = [*(paint(entry) for entry in shown[:-1]), "...", paint(shown[-1])]
-    return BAR_PREFIX + " ".join(pieces)
+    return prefix + " ".join(pieces)
 
 
 def ensure_file(path: Path) -> None:
@@ -353,6 +362,7 @@ def cmd_bar(args: argparse.Namespace) -> int:
         width=args.width,
         current=args.current,
         highlight=args.highlight,
+        accent=args.accent,
     )
     print(line)
     return 0
@@ -396,6 +406,7 @@ def build_parser() -> argparse.ArgumentParser:
     bar.add_argument("--width", type=int, help="maximum line width in columns")
     bar.add_argument("--current", help="session name to highlight")
     bar.add_argument("--highlight", help="tmux style for the current session")
+    bar.add_argument("--accent", help="tmux style for the prefix and slot numbers")
     bar.set_defaults(func=cmd_bar)
 
     where = subcommands.add_parser("path", help="print the pins file path")

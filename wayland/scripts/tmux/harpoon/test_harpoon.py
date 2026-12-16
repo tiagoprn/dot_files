@@ -60,7 +60,7 @@ class BarLineTests(unittest.TestCase):
     def test_three_pins_render_numbered(self):
         self.assertEqual(
             h.bar_line(["alpha", "beta", "gamma"]),
-            "tmux-harpoon pins (Ctrl+F): [1]alpha [2]beta [3]gamma",
+            "TMUX-HARPOON PINS (Ctrl+Fn): [1]alpha [2]beta [3]gamma",
         )
 
     def test_empty_list_shows_setup_message(self):
@@ -95,10 +95,19 @@ class BarLineTests(unittest.TestCase):
         full = h.bar_line(pins)
         self.assertEqual(h.bar_line(pins, width=len(full)), full)
 
+    def test_accent_colors_the_prefix_and_slot_numbers(self):
+        self.assertEqual(
+            h.bar_line(["alpha", "beta"], accent="#[fg=red]"),
+            "#[push-default]#[fg=red]TMUX-HARPOON PINS (Ctrl+Fn): "
+            "#[default]#[pop-default]"
+            "#[push-default]#[fg=red][1]#[default]#[pop-default]alpha "
+            "#[push-default]#[fg=red][2]#[default]#[pop-default]beta",
+        )
+
     def test_current_entry_is_wrapped_in_the_highlight_style(self):
         self.assertEqual(
             h.bar_line(["alpha", "beta"], current="beta", highlight="#[reverse]"),
-            "tmux-harpoon pins (Ctrl+F): [1]alpha "
+            "TMUX-HARPOON PINS (Ctrl+Fn): [1]alpha "
             "#[push-default]#[reverse][2]beta#[default]#[pop-default]",
         )
 
