@@ -98,7 +98,8 @@ class BarLineTests(unittest.TestCase):
     def test_current_entry_is_wrapped_in_the_highlight_style(self):
         self.assertEqual(
             h.bar_line(["alpha", "beta"], current="beta", highlight="#[reverse]"),
-            "tmux-harpoon pins (Ctrl+F): [1]alpha #[reverse][2]beta#[default]",
+            "tmux-harpoon pins (Ctrl+F): [1]alpha "
+            "#[push-default]#[reverse][2]beta#[default]#[pop-default]",
         )
 
 

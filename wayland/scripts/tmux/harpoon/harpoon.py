@@ -123,7 +123,7 @@ def bar_line(
     def paint(entry: tuple[int, str, str]) -> str:
         _, name, text = entry
         if highlight and current and name == current:
-            return f"{highlight}{text}#[default]"
+            return f"#[push-default]{highlight}{text}#[default]#[pop-default]"
         return text
 
     if not elided:
