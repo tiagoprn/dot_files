@@ -71,11 +71,10 @@ twelve root bindings for the function keys, plus `prefix e` to edit and
 TMUX-HARPOON PINS (Ctrl+Fn): [1]CONSTRUCTS [2]TNG-BRIDGE [3]QNTUUM ... [12]MINDSHARDS
 ```
 
-The whole row uses the reversed inactive-window colors from
-`HARPOON_PINS_WINDOW_BG` and `HARPOON_PINS_WINDOW_FG` (`#dddddd` background,
-`#000000` text). The prefix and slot numbers use the active window accent
-colour. It shows at
-most 12 entries: slots 1 to 11, then the last entry as `[12]` for
+The whole row uses the pins palette from `HARPOON_PINS_WINDOW_BG` and
+`HARPOON_PINS_WINDOW_FG`: `#b7b7b7` background and `#000000` text. The prefix
+and slot numbers use the active window accent colour. It
+shows at most 12 entries: slots 1 to 11, then the last entry as `[12]` for
 `Ctrl+F12`. When the row is too narrow, the middle collapses to `...` and the
 last entry stays visible. An empty or missing pins file prints the setup
 message instead. `pin` and `edit` refresh the status line once they finish;
