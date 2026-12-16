@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+TMUXP_SESSIONS_FILES="/storage/src/devops/tmuxp/notes-and-reminders/qntuum.yml /storage/src/devops/tmuxp/tng-bridge.yml /storage/src/devops/tmuxp/tng-lcars-ops.yml /storage/src/devops/tmuxp/discia-infra.yml /storage/src/devops/tmuxp/discia.yml"
+tmuxp load $TMUXP_SESSIONS_FILES -y
