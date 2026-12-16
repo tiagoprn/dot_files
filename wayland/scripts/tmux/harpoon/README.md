@@ -64,7 +64,7 @@ twelve root bindings for the function keys, plus `prefix e` to edit and
 
 ### Status bar row
 
-`.tmux.conf` sets the status block to two rows at the bottom and gives
+`.tmux.conf` sets the status block to two rows at the top and gives
 `status-format[1]` to `bar`, passing the client width and the accent style:
 
 ```
