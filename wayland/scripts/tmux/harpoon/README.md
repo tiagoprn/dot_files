@@ -72,8 +72,10 @@ and the accent and highlight styles:
 TMUX-HARPOON PINS (Ctrl+Fn): [1]CONSTRUCTS [2]TNG-BRIDGE [3]QNTUUM ... [12]MINDSHARDS
 ```
 
-The prefix and slot numbers use the active window accent colour; session names
-keep the default colour and the current session is highlighted. It shows at
+The whole row uses the reversed inactive-window colors from
+`HARPOON_PINS_WINDOW_BG` and `HARPOON_PINS_WINDOW_FG` (`#dddddd` background,
+`#000000` text). The prefix and slot numbers use the active window accent
+colour, and the current session is highlighted. It shows at
 most 12 entries: slots 1 to 11, then the last entry as `[12]` for
 `Ctrl+F12`. When the row is too narrow, the middle collapses to `...` and the
 last entry stays visible. An empty or missing pins file prints the setup
