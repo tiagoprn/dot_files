@@ -17,7 +17,7 @@ WHY
 HOW
     `uv run harpoon.py <subcommand>`. The file is re-read on every keypress, so
     reordering it in an editor is the only synchronisation step. Subcommands:
-    jump, pin, edit, list, path, setup.
+    jump, pin, edit, list, bar, path, setup.
 """
 
 from __future__ import annotations
@@ -46,6 +46,13 @@ HEADER = """\
 # blank lines and lines starting with # are ignored.
 """
 
+BAR_PREFIX = "tmux-harpoon pins (Ctrl+F): "
+EMPTY_MESSAGE = (
+    "No tmux-harpoon session pins configured, create "
+    "'$HOME/.local/state/tmux-harpoon/pins.txt' with one session name "
+    "per line (max 12)"
+)
+
 
 def state_path(override: str | None = None) -> Path:
     """Pins file location, honouring XDG_STATE_HOME and an explicit override."""
@@ -68,6 +75,61 @@ def read_pins(path: Path) -> list[str]:
         if entry and not entry.startswith("#"):
             pins.append(entry)
     return pins
+
+
+def bar_entries(pins: list[str]) -> list[tuple[int, str]]:
+    """Slot number and session name for each entry the status bar shows."""
+    if len(pins) <= PIN_COUNT + 1:
+        return list(enumerate(pins, start=1))
+    return [
+        *enumerate(pins[:PIN_COUNT], start=1),
+        (PIN_COUNT + 1, pins[-1]),
+    ]
+
+
+def bar_line(
+    pins: list[str],
+    width: int | None = None,
+    current: str | None = None,
+    highlight: str | None = None,
+) -> str:
+    """One status line row for the pins list.
+
+    Shows up to 12 entries: the first 11, then the last as slot 12. When the
+    line exceeds width, leading entries stay and the rest collapses to '...'
+    plus the last entry. The current session can be wrapped in a tmux style.
+    """
+    if not pins:
+        return EMPTY_MESSAGE
+    entries = [(slot, name, f"[{slot}]{name}") for slot, name in bar_entries(pins)]
+    shown = entries
+    elided = False
+    if width is not None and len(entries) > 1:
+        full = BAR_PREFIX + " ".join(text for _, _, text in entries)
+        if len(full) > width:
+            last = entries[-1]
+            head: list[tuple[int, str, str]] = []
+            for entry in entries[:-1]:
+                trial = [*head, entry]
+                candidate = BAR_PREFIX + " ".join(text for _, _, text in trial)
+                candidate += f" ... {last[2]}"
+                if len(candidate) <= width:
+                    head = trial
+                else:
+                    break
+            shown = [*head, last]
+            elided = True
+
+    def paint(entry: tuple[int, str, str]) -> str:
+        _, name, text = entry
+        if highlight and current and name == current:
+            return f"{highlight}{text}#[default]"
+        return text
+
+    if not elided:
+        return BAR_PREFIX + " ".join(paint(entry) for entry in entries)
+    pieces = [*(paint(entry) for entry in shown[:-1]), "...", paint(shown[-1])]
+    return BAR_PREFIX + " ".join(pieces)
 
 
 def ensure_file(path: Path) -> None:
@@ -172,6 +234,12 @@ def notify(message: str) -> None:
         print(message)
 
 
+def refresh_status() -> None:
+    """Repaint tmux status lines now, if running inside tmux."""
+    if os.environ.get("TMUX"):
+        subprocess.run(["tmux", "refresh-client", "-S"], check=False)
+
+
 def resolve_jump(pins: list[str], which: str) -> tuple[str | None, str]:
     """Session to switch to, plus the message to show when there is none."""
     if not pins:
@@ -235,6 +303,7 @@ def cmd_pin(args: argparse.Namespace) -> int:
     if grows:
         append_pins(path, [session])
     notify(message)
+    refresh_status()
     return 0
 
 
@@ -254,6 +323,7 @@ def cmd_edit(args: argparse.Namespace) -> int:
     except TmuxError as error:
         notify(f"cannot open the editor: {error}")
         return 1
+    refresh_status()
     return 0
 
 
@@ -273,6 +343,18 @@ def cmd_list(args: argparse.Namespace) -> int:
     for slot, name in enumerate(pins, start=1):
         gone = "" if not live or name in live else "  (gone)"
         print(f"{slot:>2}  {key_for(slot):<9} {name}{gone}")
+    return 0
+
+
+def cmd_bar(args: argparse.Namespace) -> int:
+    pins = read_pins(state_path(args.file))
+    line = bar_line(
+        pins,
+        width=args.width,
+        current=args.current,
+        highlight=args.highlight,
+    )
+    print(line)
     return 0
 
 
@@ -309,6 +391,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     listing = subcommands.add_parser("list", help="print the pins")
     listing.set_defaults(func=cmd_list)
+
+    bar = subcommands.add_parser("bar", help="print the status bar row")
+    bar.add_argument("--width", type=int, help="maximum line width in columns")
+    bar.add_argument("--current", help="session name to highlight")
+    bar.add_argument("--highlight", help="tmux style for the current session")
+    bar.set_defaults(func=cmd_bar)
 
     where = subcommands.add_parser("path", help="print the pins file path")
     where.set_defaults(func=cmd_path)

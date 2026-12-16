@@ -45,6 +45,7 @@ jump <n>|last   switch the client to the session on line n, or the last line
 pin             append the current session if it is not already there
 edit            seed from live sessions when empty, then open the list in nvim
 list            print the list with key, session name and a (gone) marker
+bar             print the status bar row (--width, --current, --highlight)
 path            print the pins file path, creating nothing
 setup           create the pins file and seed it from live sessions
 ```
@@ -60,6 +61,22 @@ without typing `:w`. `:q!` discards instead.
 `.tmux.conf` holds the block between `SESSION PINS ... - BEGIN` and `- END`:
 twelve root bindings for the function keys, plus `prefix e` to edit and
 `prefix a` to pin. They call the script by absolute path through `uv run`.
+
+### Status bar row
+
+`.tmux.conf` sets the status block to two rows at the bottom and gives
+`status-format[1]` to `bar`, passing the client width, the current session and
+the highlight style:
+
+```
+tmux-harpoon pins (Ctrl+F): [1]CONSTRUCTS [2]TNG-BRIDGE [3]QNTUUM ... [12]MINDSHARDS
+```
+
+It shows at most 12 entries: slots 1 to 11, then the last entry as `[12]` for
+`Ctrl+F12`. When the row is too narrow, the middle collapses to `...` and the
+last entry stays visible. An empty or missing pins file prints the setup
+message instead. `pin` and `edit` refresh the status line once they finish;
+external edits appear within the 15 second status interval.
 
 ## Tests
 

@@ -56,6 +56,99 @@ class KeyTests(unittest.TestCase):
         self.assertEqual(h.key_for(0), "no key")
 
 
+class BarLineTests(unittest.TestCase):
+    def test_three_pins_render_numbered(self):
+        self.assertEqual(
+            h.bar_line(["alpha", "beta", "gamma"]),
+            "tmux-harpoon pins (Ctrl+F): [1]alpha [2]beta [3]gamma",
+        )
+
+    def test_empty_list_shows_setup_message(self):
+        self.assertEqual(
+            h.bar_line([]),
+            "No tmux-harpoon session pins configured, create "
+            "'$HOME/.local/state/tmux-harpoon/pins.txt' with one session name "
+            "per line (max 12)",
+        )
+
+    def test_twelve_pins_all_show(self):
+        pins = [f"s{n}" for n in range(1, 13)]
+        line = h.bar_line(pins)
+        self.assertIn("[11]s11 [12]s12", line)
+
+    def test_past_twelve_keeps_first_eleven_and_last_as_slot_twelve(self):
+        pins = [f"s{n}" for n in range(1, 14)]
+        line = h.bar_line(pins)
+        self.assertTrue(line.endswith("[11]s11 [12]s13"))
+        self.assertNotIn("s12", line)
+
+    def test_narrow_width_elides_middle_and_fits(self):
+        pins = ["alpha", "beta", "gamma", "delta", "omega"]
+        full = h.bar_line(pins)
+        line = h.bar_line(pins, width=len(full) - 10)
+        self.assertLessEqual(len(line), len(full) - 10)
+        self.assertTrue(line.endswith(" ... [5]omega"))
+        self.assertIn("[1]alpha", line)
+
+    def test_width_that_fits_keeps_the_full_line(self):
+        pins = ["alpha", "beta"]
+        full = h.bar_line(pins)
+        self.assertEqual(h.bar_line(pins, width=len(full)), full)
+
+    def test_current_entry_is_wrapped_in_the_highlight_style(self):
+        self.assertEqual(
+            h.bar_line(["alpha", "beta"], current="beta", highlight="#[reverse]"),
+            "tmux-harpoon pins (Ctrl+F): [1]alpha #[reverse][2]beta#[default]",
+        )
+
+
+class BarCommandTests(unittest.TestCase):
+    def test_bar_prints_setup_message_without_creating_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "nested" / "pins.txt"
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                code = h.main(["--file", str(target), "bar"])
+            self.assertEqual(code, 0)
+            self.assertEqual(buffer.getvalue().strip(), h.EMPTY_MESSAGE)
+            self.assertFalse(target.exists())
+            self.assertFalse(target.parent.exists())
+
+
+class RefreshTests(unittest.TestCase):
+    def test_outside_tmux_does_nothing(self):
+        with (
+            mock.patch.dict(os.environ, {}, clear=True),
+            mock.patch("subprocess.run") as run,
+        ):
+            h.refresh_status()
+        run.assert_not_called()
+
+    def test_inside_tmux_refreshes_the_status_line(self):
+        with (
+            mock.patch.dict(os.environ, {"TMUX": "/tmp/sock"}, clear=True),
+            mock.patch("subprocess.run") as run,
+        ):
+            h.refresh_status()
+        run.assert_called_once_with(["tmux", "refresh-client", "-S"], check=False)
+
+
+class PinCommandTests(unittest.TestCase):
+    def test_pin_notifies_and_refreshes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "pins.txt"
+            with (
+                mock.patch.object(h, "current_session", return_value="alpha"),
+                mock.patch.object(h, "notify") as notify,
+                mock.patch.object(h, "refresh_status") as refresh,
+            ):
+                code = h.main(["--file", str(target), "pin"])
+            self.assertEqual(code, 0)
+            self.assertEqual(h.read_pins(target), ["alpha"])
+            notify.assert_called_once_with("pinned alpha as 1 (Ctrl+F1)")
+            refresh.assert_called_once_with()
+
+
 class SeedOrderTests(unittest.TestCase):
     ROWS = "alpha|1|500|100\nbeta|0|900|100\ngamma|0|0|200\ndelta|0|0|200\n"
 
@@ -153,10 +246,12 @@ class EditCommandSeedingTests(unittest.TestCase):
     def test_edit_keeps_a_non_empty_list_and_skips_seeding(self):
         with (
             mock.patch.object(h, "live_sessions", return_value=[]),
+            mock.patch.object(h, "refresh_status") as refresh,
             mock.patch("subprocess.run", return_value=OK_RUN) as run,
         ):
             code = h.main(["--file", str(self.path), "edit"])
         self.assertEqual(code, 0)
+        refresh.assert_called_once_with()
         run.assert_called_once()
         self.assertIn("display-popup", run.call_args.args[0])
         self.assertEqual(
@@ -174,6 +269,7 @@ class EditCommandSeedingTests(unittest.TestCase):
                     h.Session(name="a", attached=True, last_attached=0, created=2),
                 ],
             ),
+            mock.patch.object(h, "refresh_status"),
             mock.patch("subprocess.run", return_value=OK_RUN) as run,
         ):
             h.main(["--file", str(empty), "edit"])
@@ -188,6 +284,7 @@ class EditCommandSeedingTests(unittest.TestCase):
         empty = Path(self.tmp.name) / "none.txt"
         with (
             mock.patch.object(h, "live_sessions", return_value=[]),
+            mock.patch.object(h, "refresh_status"),
             mock.patch("subprocess.run", return_value=OK_RUN) as run,
         ):
             code = h.main(["--file", str(empty), "edit"])
